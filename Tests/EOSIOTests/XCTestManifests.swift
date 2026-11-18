@@ -66,8 +66,10 @@
             ("testCustomContext", testCustomContext),
             ("testPublicFromPrivate", testPublicFromPrivate),
             ("testRandomizes", testRandomizes),
+            ("testRecoverRejectsInvalidRecoveryId", testRecoverRejectsInvalidRecoveryId),
             ("testSharedSecret", testSharedSecret),
             ("testSignAndRecover", testSignAndRecover),
+            ("testSignatureRejectsInvalidRecoveryByte", testSignatureRejectsInvalidRecoveryByte),
             ("testVerifiesSecret", testVerifiesSecret),
         ]
     }

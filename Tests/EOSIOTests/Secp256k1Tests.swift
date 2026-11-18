@@ -37,6 +37,32 @@ class Secp256k1Test: XCTestCase {
         XCTAssertTrue(Secp256k1.shared.verify(signature: result2.0, message: message, publicKey: publicKey))
     }
 
+    func testRecoverRejectsInvalidRecoveryId() throws {
+        let message: Data = "b04a0f0301000000184a0f0301000000104b0f0301000000684a0f0301000000"
+        let result = try Secp256k1.shared.sign(message: message, secretKey: secretKey)
+        for recid: Int32 in [-1, 4, 127, -128, Int32.max, Int32.min] {
+            XCTAssertThrowsError(try Secp256k1.shared.recover(message: message, signature: result.0, recoveryId: recid))
+        }
+    }
+
+    func testSignatureRejectsInvalidRecoveryByte() throws {
+        let message: Data = "b04a0f0301000000184a0f0301000000104b0f0301000000684a0f0301000000"
+        let result = try Secp256k1.shared.sign(message: message, secretKey: secretKey)
+        for header: UInt8 in [0, 27, 30, 35, 127, 128, 255] {
+            XCTAssertThrowsError(try Signature(fromK1Data: Data([header]) + result.0))
+        }
+        for recid: UInt8 in 0 ... 3 {
+            XCTAssertNoThrow(try Signature(fromK1Data: Data([31 + recid]) + result.0))
+        }
+        let signature = try Signature(fromK1Data: Data([31 + UInt8(result.1)]) + result.0)
+        XCTAssertEqual(try signature.recoverPublicKey(from: Checksum256(message)), try PublicKey(fromK1Data: publicKey))
+        let invalid = "SIG_K1_" + (Data([255]) + result.0).base58CheckEncodedString(.ripemd160Extra(Data("K1".utf8)))!
+        XCTAssertThrowsError(try Signature(stringValue: invalid))
+        var abi = Data([0, 128])
+        abi.append(result.0)
+        XCTAssertThrowsError(try ABIDecoder.decode(Signature.self, data: abi))
+    }
+
     func testCustomContext() throws {
         let ctx = Secp256k1(flags: [.sign])
         let message: Data = "b04a0f0301000000184a0f0301000000104b0f0301000000684a0f0301000000"

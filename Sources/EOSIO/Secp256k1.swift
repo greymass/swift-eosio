@@ -183,6 +183,9 @@ internal class Secp256k1 {
     /// - Parameter recoveryId: The recovery id (0, 1, 2 or 3)
     /// - Returns: 33-byte compressed public key.
     func recover(message: Data, signature: Data, recoveryId recid: Int32) throws -> Data {
+        guard (0 ... 3).contains(recid) else {
+            throw Error.invalidSignature
+        }
         let sig = UnsafeMutablePointer<secp256k1_ecdsa_recoverable_signature>.allocate(capacity: 1)
         defer { sig.deallocate() }
         try signature.withUnsafeBytes {

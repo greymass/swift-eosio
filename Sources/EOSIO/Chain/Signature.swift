@@ -30,7 +30,11 @@ public struct Signature: Equatable, Hashable {
         guard data.count == 65 else {
             throw Error.invalidK1("Expected 65 bytes, got \(data.count)")
         }
-        self.value = .k1(sig: data.suffix(from: 1), recovery: Int8(data[0]) - 31)
+        let header = data[data.startIndex]
+        guard (31 ... 34).contains(header) else {
+            throw Error.invalidK1("Invalid recovery id header \(header)")
+        }
+        self.value = .k1(sig: Data(data.dropFirst()), recovery: Int8(header - 31))
     }
 
     public init(fromK1 sig: Data, recovery: Int8) {
